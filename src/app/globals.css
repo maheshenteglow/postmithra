@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --brand-50: 244 242 255;
+  --brand-100: 234 231 255;
+  --brand-200: 214 208 255;
+  --brand-300: 185 174 255;
+  --brand-400: 152 133 255;
+  --brand-500: 118 87 246;
+  --brand-600: 101 66 232;
+  --brand-700: 85 51 204;
+  --brand-800: 69 43 165;
+  --brand-900: 57 39 131;
+  --ink: 25 23 43;
+  --muted: 119 117 138;
+  --canvas: 247 247 252;
+  --surface: 255 255 255;
+  --line: 236 235 243;
+  --space-page: clamp(1rem, 3vw, 2rem);
+  --radius-control: 0.875rem;
+  --radius-card: 1.125rem;
+  --radius-panel: 1.5rem;
+  --shadow-soft: 0 8px 30px rgb(31 25 76 / 6%);
+  --shadow-card: 0 2px 12px rgb(31 25 76 / 4%);
+  --shadow-brand: 0 8px 24px rgb(101 66 232 / 18%);
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+body {
+  margin: 0;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  font-family: var(--font-dm-sans), "Segoe UI", Arial, sans-serif;
+}
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-figtree), "Segoe UI", Arial, sans-serif;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; }
+a { text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 2px; }
+::selection { background: rgb(var(--brand-100)); color: rgb(var(--brand-900)); }
+
+@layer components {
+  .pm-card {
+    @apply rounded-2xl border border-line bg-white shadow-card;
+  }
+  .pm-input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-3 text-sm font-normal text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+  }
+}
