@@ -79,7 +79,7 @@ npm ci
 npm run dev
 ```
 
-The development server listens on port `3003`; the preview dashboard is at `http://localhost:3003/dashboard`.
+The development server prefers port `3003` and falls back to `3004` when it is occupied. See [Phase 02 development reliability](../phase-02/README.md) for port probing, mirror isolation, and troubleshooting.
 
 ## Environment variables
 
@@ -97,6 +97,7 @@ These are not read by Phase 01. Privileged credentials must only be used server-
 ```bash
 npm run lint
 npm run typecheck
+npm test
 npm run build
 ```
 
@@ -115,7 +116,9 @@ Confirm navigation at desktop, tablet, and mobile widths. Forms are preview-only
 - No authentication, Supabase access, AI generation, saved content, image upload, publishing, or payment behavior exists yet.
 - Dashboard stats and recent content are static demo data.
 - Figtree and DM Sans are fetched by Next.js during build; builds require access to the font source unless cached.
-- In the current Windows environment, the workspace is on E: while `node_modules` is junctioned to C:. Next.js development mode fails across those drive letters, so the verified server is served from a same-drive C: staging copy. Keep the project and dependencies on the same drive to run development directly from the workspace.
+- In the current Windows environment, the workspace is on E: while `node_modules` is junctioned to C:. Next.js development mode fails across those drive letters. The `npm run dev` script detects this and mirrors source/config files to a port-specific `%LOCALAPPDATA%\PostMitra\dev-<port>` directory, syncing source edits while Next.js runs there.
+- The current `E:\PostMitra\node_modules` junction targets `C:\PostMitra-npm-repair-20261210\node_modules`; the E: drive is nearly full. Do not run `npm install` or `npm ci` from E:, because npm can remove/replace the junction and leave `.bin` commands such as ESLint unavailable. For dependency changes, install from a fresh C: directory containing the updated package manifest and lockfile, then point the junction at the completed install.
+- The project `.next` directory is junctioned to `C:\PostMitra-next-cache`; this keeps generated development/build output off the nearly full E: drive.
 - The pinned Next.js `15.5.6` emitted a security warning during installation. Upgrade Next.js and its matching ESLint config to a patched release before production deployment; framework migration is outside this phase.
 
 ## Completion boundary
