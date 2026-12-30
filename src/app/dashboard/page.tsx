@@ -7,14 +7,22 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { FeatureCard } from "@/components/dashboard/feature-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { getCurrentUser } from "@/lib/auth";
+import { listCreations } from "@/lib/creations";
+import { redirect } from "next/navigation";
 
-const recent = [
-  { title: "New collection launch reel", type: "Reel idea", date: "Today, 10:42 AM", status: "Draft", color: "bg-violet-100 text-violet-700" },
-  { title: "Weekend special promotion", type: "Post content", date: "Yesterday", status: "Saved", color: "bg-sky-100 text-sky-700" },
-  { title: "Onam sale announcement", type: "AI poster", date: "Nov 28, 2026", status: "Downloaded", color: "bg-amber-100 text-amber-700" },
-];
+export default async function DashboardPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const creations = listCreations(user.id);
+  const recent = creations.slice(0, 5);
+  const typeLabels = { reel: "Reel idea", post: "Post content", poster: "AI poster" };
+  const typeStyles = {
+    reel: "bg-violet-100 text-violet-700",
+    post: "bg-sky-100 text-sky-700",
+    poster: "bg-amber-100 text-amber-700",
+  };
 
-export default function DashboardPage() {
   return (
     <DashboardShell>
       <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-[#33216F] via-[#5A3DC5] to-[#8066F4] p-6 text-white shadow-soft sm:p-8 lg:p-9">
@@ -40,8 +48,8 @@ export default function DashboardPage() {
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600"><FileText size={19}/></div>
-          <div><p className="text-[11px] font-medium text-muted">Content created <span className="text-slate-400">(demo)</span></p><p className="font-display text-xl font-extrabold text-ink">12</p></div>
-          <span className="ml-auto text-[10px] text-muted">This month</span>
+          <div><p className="text-[11px] font-medium text-muted">Saved drafts</p><p className="font-display text-xl font-extrabold text-ink">{creations.length}</p></div>
+          <Link href="/dashboard/creations" className="ml-auto text-[10px] font-bold text-brand-700">View all</Link>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><TrendingUp size={19}/></div>
@@ -65,15 +73,20 @@ export default function DashboardPage() {
       <section className="mt-9">
         <div className="mb-4 flex items-center justify-between">
           <div><h2 className="font-display text-xl font-extrabold tracking-tight text-ink">Recent creations</h2><p className="mt-1 text-xs text-muted">Pick up where you left off</p></div>
-          <Badge variant="muted">Sample content</Badge>
+          <Link href="/dashboard/creations"><Badge variant="muted">View library</Badge></Link>
         </div>
         <div className="pm-card overflow-hidden">
-          {recent.map((item, i) => (
-            <div key={item.title} className={`flex items-center gap-3 px-4 py-4 md:px-5 ${i !== recent.length - 1 ? "border-b border-line" : ""}`}>
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.color}`}><Clock3 size={17}/></div>
-              <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-ink">{item.title}</p><p className="mt-1 text-[10px] text-muted">{item.type} · {item.date}</p></div>
-              <Badge variant="muted" className="hidden sm:inline-flex">{item.status}</Badge>
+          {recent.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm font-bold text-ink">No saved drafts yet</p>
+              <p className="mt-1 text-xs text-muted">Create a reel, post, or poster brief to start your library.</p>
             </div>
+          ) : recent.map((item, i) => (
+            <Link key={item.id} href="/dashboard/creations" className={`flex items-center gap-3 px-4 py-4 md:px-5 ${i !== recent.length - 1 ? "border-b border-line" : ""}`}>
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeStyles[item.type]}`}><Clock3 size={17}/></div>
+              <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-ink">{item.title}</p><p className="mt-1 text-[10px] text-muted">{typeLabels[item.type]} · {new Date(item.updatedAt).toLocaleDateString()}</p></div>
+              <Badge variant="muted" className="hidden sm:inline-flex">Draft</Badge>
+            </Link>
           ))}
         </div>
       </section>

@@ -17,6 +17,17 @@ export type StoredSession = {
   expires_at: number;
 };
 
+export type StoredCreation = {
+  id: string;
+  user_id: string;
+  type: "reel" | "post" | "poster";
+  title: string;
+  payload: string;
+  status: "draft";
+  created_at: number;
+  updated_at: number;
+};
+
 let database: Database.Database | null = null;
 
 function databasePath() {
@@ -53,6 +64,21 @@ export function getDatabase() {
     );
 
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+    CREATE TABLE IF NOT EXISTS creations (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      type TEXT NOT NULL CHECK (type IN ('reel', 'post', 'poster')),
+      title TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status = 'draft'),
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_creations_user_updated
+      ON creations(user_id, updated_at DESC);
   `);
   return database;
 }

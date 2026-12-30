@@ -49,6 +49,72 @@ function passwordMatches(password: string, stored: DatabaseUser) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+export function getAccountUser(userId: string) {
+  const stored = getDatabase().prepare(`
+    SELECT id, name, email, password_salt, password_hash, created_at
+    FROM users WHERE id = ?
+  `).get(userId) as DatabaseUser | undefined;
+  return stored ? publicUser(stored) : null;
+}
+
+export function updateAccountName(userId: string, name: string) {
+  const nameError = validateName(name);
+  if (nameError) return { ok: false as const, error: nameError };
+
+  try {
+    const result = getDatabase().prepare(`
+      UPDATE users SET name = ? WHERE id = ?
+    `).run(name.trim(), userId);
+    if (result.changes === 0) {
+      return { ok: false as const, error: "Account not found." };
+    }
+    return { ok: true as const, user: getAccountUser(userId) };
+  } catch {
+    return { ok: false as const, error: "Unable to update the profile due to a database error." };
+  }
+}
+
+export function changeAccountPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+  confirmation: string,
+) {
+  const passwordError = validatePassword(currentPassword);
+  if (passwordError) return { ok: false as const, error: "Enter your current password." };
+
+  const newPasswordError = validatePassword(newPassword);
+  if (newPasswordError) return { ok: false as const, error: newPasswordError };
+  if (newPassword !== confirmation) {
+    return { ok: false as const, error: "New passwords do not match." };
+  }
+  if (newPassword === currentPassword) {
+    return { ok: false as const, error: "Choose a new password that differs from your current password." };
+  }
+
+  try {
+    const stored = getDatabase().prepare(`
+      SELECT id, name, email, password_salt, password_hash, created_at
+      FROM users WHERE id = ?
+    `).get(userId) as DatabaseUser | undefined;
+    if (!stored) return { ok: false as const, error: "Account not found." };
+    if (!passwordMatches(currentPassword, stored)) {
+      return { ok: false as const, error: "Current password is incorrect." };
+    }
+
+    const passwordSalt = randomBytes(16).toString("hex");
+    const passwordHash = hashPassword(newPassword, passwordSalt);
+    getDatabase().prepare(`
+      UPDATE users
+      SET password_salt = ?, password_hash = ?
+      WHERE id = ?
+    `).run(passwordSalt, passwordHash, userId);
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, error: "Unable to change the password due to a database error." };
+  }
+}
+
 export function createAccount(name: string, email: string, password: string) {
   const nameError = validateName(name);
   const emailError = validateEmail(email);

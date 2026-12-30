@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, UserRound } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 
 type AccountMenuProps = {
   name: string;
@@ -34,6 +34,18 @@ export function AccountMenu({ name, email }: AccountMenuProps) {
 
   return (
     <div className="relative">
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          setOpen(false);
+          router.push("/dashboard/settings");
+        }}
+        className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-ink hover:bg-brand-50"
+      >
+        <Settings size={15} aria-hidden="true" />
+        Account settings
+      </button>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
