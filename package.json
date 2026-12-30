@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/dev-runtime.test.mjs scripts/auth.test.mjs scripts/phase04.test.mjs scripts/phase05.test.mjs"
+    "test": "node --test scripts/dev-runtime.test.mjs scripts/auth.test.mjs scripts/phase04.test.mjs scripts/phase05.test.mjs scripts/phase06.test.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

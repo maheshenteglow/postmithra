@@ -3,11 +3,30 @@ import { getCurrentUser } from "@/lib/auth";
 import { createCreation, listCreations, type CreationInput } from "@/lib/creations";
 import { isSafeSameOriginRequest } from "@/lib/request-security";
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   try {
-    return NextResponse.json({ creations: listCreations(user.id) });
+    const url = new URL(request.url);
+    const fromText = url.searchParams.get("from");
+    const toText = url.searchParams.get("to");
+    const from = fromText ? Date.parse(fromText) : undefined;
+    const to = toText ? Date.parse(`${toText}T23:59:59.999Z`) : undefined;
+    const sortParam = url.searchParams.get("sort");
+    const sort = sortParam === "created" || sortParam === "scheduled" ? sortParam : "updated";
+    const page = Math.min(Math.max(Number(url.searchParams.get("page") || 1), 1), 1000);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 100), 1), 200);
+    const result = listCreations(user.id, {
+      type: url.searchParams.get("type") || undefined,
+      status: url.searchParams.get("status") || undefined,
+      search: url.searchParams.get("search") || undefined,
+      from: Number.isFinite(from) ? from : undefined,
+      to: Number.isFinite(to) ? to : undefined,
+      sort,
+      page,
+      limit,
+    });
+    return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: "Unable to load creations." }, { status: 500 });
   }

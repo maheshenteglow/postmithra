@@ -8,14 +8,14 @@ import { FeatureCard } from "@/components/dashboard/feature-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
-import { listCreations } from "@/lib/creations";
+import { getCreationMetrics, listCreations } from "@/lib/creations";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const creations = listCreations(user.id);
-  const recent = creations.slice(0, 5);
+  const metrics = getCreationMetrics(user.id);
+  const recent = listCreations(user.id, { limit: 5 }).creations;
   const typeLabels = { reel: "Reel idea", post: "Post content", poster: "AI poster" };
   const typeStyles = {
     reel: "bg-violet-100 text-violet-700",
@@ -43,18 +43,18 @@ export default async function DashboardPage() {
       <section className="mt-7 grid gap-4 sm:grid-cols-3">
         <Card className="flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Sparkles size={19}/></div>
-          <div><p className="text-[11px] font-medium text-muted">AI credits left <span className="text-slate-400">(demo)</span></p><p className="font-display text-xl font-extrabold text-ink">25 <span className="text-xs font-medium text-muted">/ 30</span></p></div>
-          <span className="ml-auto text-[10px] font-bold text-emerald-600">83%</span>
+          <div><p className="text-[11px] font-medium text-muted">Scheduled content</p><p className="font-display text-xl font-extrabold text-ink">{metrics.scheduled}</p></div>
+          <Link href="/dashboard/calendar" className="ml-auto text-[10px] font-bold text-brand-700">Calendar</Link>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600"><FileText size={19}/></div>
-          <div><p className="text-[11px] font-medium text-muted">Saved drafts</p><p className="font-display text-xl font-extrabold text-ink">{creations.length}</p></div>
+          <div><p className="text-[11px] font-medium text-muted">Saved drafts</p><p className="font-display text-xl font-extrabold text-ink">{metrics.drafts}</p></div>
           <Link href="/dashboard/creations" className="ml-auto text-[10px] font-bold text-brand-700">View all</Link>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><TrendingUp size={19}/></div>
-          <div><p className="text-[11px] font-medium text-muted">Workspace status</p><p className="font-display text-xl font-extrabold text-ink">Preview</p></div>
-          <Badge variant="muted" className="ml-auto">MVP</Badge>
+          <div><p className="text-[11px] font-medium text-muted">Next 7 days</p><p className="font-display text-xl font-extrabold text-ink">{metrics.upcoming}</p></div>
+          <Badge variant="muted" className="ml-auto">Scheduled</Badge>
         </Card>
       </section>
 
@@ -85,7 +85,7 @@ export default async function DashboardPage() {
             <Link key={item.id} href="/dashboard/creations" className={`flex items-center gap-3 px-4 py-4 md:px-5 ${i !== recent.length - 1 ? "border-b border-line" : ""}`}>
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeStyles[item.type]}`}><Clock3 size={17}/></div>
               <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-ink">{item.title}</p><p className="mt-1 text-[10px] text-muted">{typeLabels[item.type]} · {new Date(item.updatedAt).toLocaleDateString()}</p></div>
-              <Badge variant="muted" className="hidden sm:inline-flex">Draft</Badge>
+              <Badge variant="muted" className="hidden sm:inline-flex">{item.status === "scheduled" ? "Scheduled" : item.status === "archived" ? "Archived" : "Draft"}</Badge>
             </Link>
           ))}
         </div>

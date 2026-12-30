@@ -23,9 +23,13 @@ export type StoredCreation = {
   type: "reel" | "post" | "poster";
   title: string;
   payload: string;
-  status: "draft";
   created_at: number;
   updated_at: number;
+  status: "draft" | "scheduled" | "archived";
+  scheduled_at: number | null;
+  timezone: string | null;
+  channel: string | null;
+  notes: string | null;
 };
 
 let database: Database.Database | null = null;
@@ -93,7 +97,81 @@ export function getDatabase() {
     CREATE INDEX IF NOT EXISTS idx_creations_user_updated
       ON creations(user_id, updated_at DESC);
   `);
+  migratePhase06(database);
   return database;
+}
+
+function migratePhase06(db: Database.Database) {
+  const creationTable = db.prepare(
+    "SELECT sql FROM sqlite_master WHERE type='table' AND name='creations'",
+  ).get() as { sql: string } | undefined;
+
+  if (creationTable?.sql && creationTable.sql.includes("CHECK (status = 'draft')")) {
+    db.pragma("foreign_keys = OFF");
+    db.exec("BEGIN EXCLUSIVE");
+    try {
+      db.exec(`
+        CREATE TABLE creations_phase06_new (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          type TEXT NOT NULL CHECK (type IN ('reel', 'post', 'poster')),
+          title TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'draft'
+            CHECK (status IN ('draft', 'scheduled', 'archived')),
+          scheduled_at INTEGER,
+          timezone TEXT,
+          channel TEXT,
+          notes TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+      `.replace("NOT NOT", "NOT"));
+      db.exec(`
+        INSERT INTO creations_phase06_new
+          (id, user_id, type, title, payload, status, scheduled_at, timezone, channel, notes, created_at, updated_at)
+        SELECT id, user_id, type, title, payload, 'draft', NULL, NULL, NULL, NULL, created_at, updated_at
+        FROM creations
+      `);
+      db.exec("DROP TABLE creations");
+      db.exec("ALTER TABLE creations_phase06_new RENAME TO creations");
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    } finally {
+      db.pragma("foreign_keys = ON");
+    }
+  } else if (creationTable) {
+    const columns = db.prepare("PRAGMA table_info(creations)").all() as Array<{ name: string }>;
+    const names = new Set(columns.map((column) => column.name));
+    if (!names.has("status")) db.exec("ALTER TABLE creations ADD COLUMN status TEXT NOT NULL DEFAULT 'draft'");
+    if (!names.has("scheduled_at")) db.exec("ALTER TABLE creations ADD COLUMN scheduled_at INTEGER");
+    if (!names.has("timezone")) db.exec("ALTER TABLE creations ADD COLUMN timezone TEXT");
+    if (!names.has("channel")) db.exec("ALTER TABLE creations ADD COLUMN channel TEXT");
+    if (!names.has("notes")) db.exec("ALTER TABLE creations ADD COLUMN notes TEXT");
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_creations_user_status
+      ON creations(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_creations_user_scheduled
+      ON creations(user_id, scheduled_at);
+    CREATE TABLE IF NOT EXISTS creation_status_history (
+      id TEXT PRIMARY KEY,
+      creation_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      previous_status TEXT,
+      new_status TEXT NOT NULL,
+      note TEXT,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (creation_id) REFERENCES creations(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_creation_status_history
+      ON creation_status_history(creation_id, created_at);
+  `);
 }
 
 export function closeDatabase() {
