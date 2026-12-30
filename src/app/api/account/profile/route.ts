@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, getAccountUser, updateAccountName } from "@/lib/auth";
+import { isSafeSameOriginRequest } from "@/lib/request-security";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -10,6 +11,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  if (!isSafeSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 

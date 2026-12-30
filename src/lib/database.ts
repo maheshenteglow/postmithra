@@ -65,6 +65,19 @@ export function getDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
 
+    CREATE TABLE IF NOT EXISTS security_attempts (
+      action TEXT NOT NULL,
+      key TEXT NOT NULL,
+      failures INTEGER NOT NULL DEFAULT 0,
+      window_start INTEGER NOT NULL,
+      blocked_until INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (action, key)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_security_attempts_blocked_until
+      ON security_attempts(blocked_until);
+
     CREATE TABLE IF NOT EXISTS creations (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,

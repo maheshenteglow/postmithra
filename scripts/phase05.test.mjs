@@ -101,3 +101,86 @@ test("profile and password APIs must remain owner scoped by user ID", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("security failures persist across database reopen and expire", () => {
+  const directory = mkdtempSync(join(tmpdir(), "postmitra-security-"));
+  const path = join(directory, "security.sqlite");
+  try {
+    let db = new Database(path);
+    db.exec(`
+      CREATE TABLE security_attempts (
+        action TEXT NOT NULL,
+        key TEXT NOT NULL,
+        failures INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL,
+        blocked_until INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (action, key)
+      );
+    `);
+    const now = Date.now();
+    db.prepare(`
+      INSERT INTO security_attempts (action,key,failures,window_start,blocked_until,updated_at)
+      VALUES ('login','locked@example.com',5,?,? ,?)
+    `).run(now, now + 60_000, now);
+    db.close();
+
+    db = new Database(path);
+    const locked = db.prepare(`
+      SELECT * FROM security_attempts WHERE action=? AND key=? AND blocked_until>?
+    `).get("login", "locked@example.com", now);
+    assert.ok(locked);
+
+    db.prepare("UPDATE security_attempts SET blocked_until=? WHERE action=? AND key=?")
+      .run(now - 1, "login", "locked@example.com");
+    db.prepare(`
+      DELETE FROM security_attempts
+      WHERE action=? AND key=? AND blocked_until<=?
+    `).run("login", "locked@example.com", now);
+    assert.equal(
+      db.prepare("SELECT * FROM security_attempts WHERE action=? AND key=?")
+        .get("login", "locked@example.com"),
+      undefined,
+    );
+    db.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("password-change failures use a separate persistent attempt key", () => {
+  const directory = mkdtempSync(join(tmpdir(), "postmitra-security-"));
+  const path = join(directory, "security.sqlite");
+  try {
+    const db = new Database(path);
+    db.exec(`
+      CREATE TABLE security_attempts (
+        action TEXT NOT NULL,
+        key TEXT NOT NULL,
+        failures INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL,
+        blocked_until INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (action, key)
+      );
+    `);
+    const now = Date.now();
+    db.prepare(`
+      INSERT INTO security_attempts (action,key,failures,window_start,blocked_until,updated_at)
+      VALUES ('password-change','user-1',5,?,? ,?)
+    `).run(now, now + 60_000, now);
+
+    assert.equal(
+      db.prepare("SELECT * FROM security_attempts WHERE action=? AND key=?")
+        .get("login", "user-1"),
+      undefined,
+    );
+    assert.ok(
+      db.prepare("SELECT * FROM security_attempts WHERE action=? AND key=?")
+        .get("password-change", "user-1"),
+    );
+    db.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -219,6 +219,9 @@ Phase 04 established persistent, user-owned content and editing. Account setting
 - Unauthenticated profile API returned HTTP 401.
 - SQLite profile and password persistence tests passed.
 - Session records remained valid and no account/session records were recreated.
+- Same-origin validation protects authentication, account, and content mutations.
+- Login and password-change attempts now persist in SQLite for a 15-minute window and lockout.
+- Login and password-change protection survives server restarts and is tested against separate persistent keys.
 
 ## Files created
 

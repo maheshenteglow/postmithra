@@ -5,8 +5,12 @@ import {
   sessionCookieName,
   sessionCookieOptions,
 } from "@/lib/auth";
+import { isSafeSameOriginRequest } from "@/lib/request-security";
 
 export async function POST(request: Request) {
+  if (!isSafeSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+  }
   let body: { email?: string; password?: string };
   try {
     body = await request.json();

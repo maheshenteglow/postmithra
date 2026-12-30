@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getDatabase, type StoredUser as DatabaseUser } from "./database";
+import { clearSecurityAttempt, isSecurityAttemptBlocked, recordSecurityFailure } from "./security-attempts";
 
 export type AuthUser = {
   id: string;
@@ -91,6 +92,9 @@ export function changeAccountPassword(
   if (newPassword === currentPassword) {
     return { ok: false as const, error: "Choose a new password that differs from your current password." };
   }
+  if (isSecurityAttemptBlocked("password-change", userId)) {
+    return { ok: false as const, error: "Too many password change attempts. Try again later." };
+  }
 
   try {
     const stored = getDatabase().prepare(`
@@ -99,8 +103,10 @@ export function changeAccountPassword(
     `).get(userId) as DatabaseUser | undefined;
     if (!stored) return { ok: false as const, error: "Account not found." };
     if (!passwordMatches(currentPassword, stored)) {
+      recordSecurityFailure("password-change", userId);
       return { ok: false as const, error: "Current password is incorrect." };
     }
+    clearSecurityAttempt("password-change", userId);
 
     const passwordSalt = randomBytes(16).toString("hex");
     const passwordHash = hashPassword(newPassword, passwordSalt);
@@ -148,16 +154,22 @@ export function authenticate(email: string, password: string) {
   if (emailError || passwordError) {
     return { ok: false as const, error: emailError || passwordError };
   }
+  const normalizedEmail = normalizeEmail(email);
+  if (isSecurityAttemptBlocked("login", normalizedEmail)) {
+    return { ok: false as const, error: "Too many login attempts. Try again later." };
+  }
 
   try {
     const stored = getDatabase().prepare(`
       SELECT id, name, email, password_salt, password_hash, created_at
       FROM users WHERE email = ?
-    `).get(normalizeEmail(email)) as DatabaseUser | undefined;
+    `).get(normalizedEmail) as DatabaseUser | undefined;
 
     if (!stored || !passwordMatches(password, stored)) {
+      recordSecurityFailure("login", normalizedEmail);
       return { ok: false as const, error: "Email or password is incorrect." };
     }
+    clearSecurityAttempt("login", normalizedEmail);
     return { ok: true as const, user: publicUser(stored) };
   } catch {
     return { ok: false as const, error: "Unable to sign in due to a database error." };

@@ -5,8 +5,12 @@ import {
   sessionCookieName,
   sessionCookieOptions,
 } from "@/lib/auth";
+import { isSafeSameOriginRequest } from "@/lib/request-security";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!isSafeSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+  }
   const token = await getSessionToken();
   try {
     deleteSession(token);
