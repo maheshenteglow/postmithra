@@ -34,10 +34,10 @@ body {
   margin: 0;
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
-  font-family: var(--font-dm-sans), "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
 }
 h1, h2, h3, h4, .font-display {
-  font-family: var(--font-figtree), "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
 }
 button, a { -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; }

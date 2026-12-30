@@ -43,8 +43,8 @@ const config: Config = {
         line: "rgb(var(--line) / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["var(--font-dm-sans)", "Arial", "sans-serif"],
-        display: ["var(--font-figtree)", "Arial", "sans-serif"],
+        sans: ["Segoe UI", "Trebuchet MS", "Arial", "sans-serif"],
+        display: ["Segoe UI", "Trebuchet MS", "Arial", "sans-serif"],
       },
       spacing: {
         18: "4.5rem",

@@ -1,10 +1,15 @@
 import { Sidebar } from "./sidebar";
 import Link from "next/link";
 import { Aperture } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { MobileNavigation } from "./mobile-navigation";
+import { AccountMenu } from "./account-menu";
+import { getCurrentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export async function DashboardShell({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
   return (
     <div className="min-h-screen lg:flex">
       <Sidebar />
@@ -22,8 +27,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <p className="font-display text-sm font-bold text-ink">Make something worth sharing.</p>
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <Badge variant="muted">Demo workspace</Badge>
-              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">PM</span>
+              <AccountMenu name={user.name} email={user.email} />
             </div>
           </div>
           <MobileNavigation />

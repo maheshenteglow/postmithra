@@ -1,0 +1,65 @@
+import Database from "better-sqlite3";
+import { mkdirSync } from "node:fs";
+import { dirname, isAbsolute, resolve } from "node:path";
+
+export type StoredUser = {
+  id: string;
+  name: string;
+  email: string;
+  password_salt: string;
+  password_hash: string;
+  created_at: number;
+};
+
+export type StoredSession = {
+  token: string;
+  user_id: string;
+  expires_at: number;
+};
+
+let database: Database.Database | null = null;
+
+function databasePath() {
+  const configuredPath = process.env.POSTMITRA_DB_PATH;
+  if (configuredPath) {
+    return isAbsolute(configuredPath) ? configuredPath : resolve(process.cwd(), configuredPath);
+  }
+  return resolve(process.cwd(), "data", "postmithra.sqlite");
+}
+
+export function getDatabase() {
+  if (database) return database;
+
+  const path = databasePath();
+  mkdirSync(dirname(path), { recursive: true });
+  database = new Database(path);
+  database.pragma("journal_mode = WAL");
+  database.pragma("foreign_keys = ON");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      password_salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+  `);
+  return database;
+}
+
+export function closeDatabase() {
+  if (database) {
+    database.close();
+    database = null;
+  }
+}
