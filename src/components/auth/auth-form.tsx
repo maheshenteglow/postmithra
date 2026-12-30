@@ -80,15 +80,15 @@ export function AuthForm({ mode }: AuthFormProps) {
             </label>
           )}
           <label className="block text-sm font-semibold text-ink">
-            Email
+            {isSignup ? "Email" : "Email or username"}
             <div className="relative mt-2">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" size={17} aria-hidden="true" />
               <Input
-                type="email"
+                type={isSignup ? "email" : "text"}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="pl-10"
-                placeholder="you@example.com"
+                placeholder={isSignup ? "you@example.com" : "Email or username"}
                 autoComplete="email"
                 maxLength={254}
                 required

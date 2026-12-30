@@ -33,6 +33,13 @@ export function validateEmail(email: string) {
   return null;
 }
 
+export function validateLoginIdentifier(identifier: string) {
+  const value = identifier.trim();
+  if (!value) return "Enter your email address or username.";
+  if (value.length > 254) return "Email or username must be 254 characters or fewer.";
+  return null;
+}
+
 export function validatePassword(password: string) {
   if (!password) return "Enter a password.";
   if (password.length < 8) return "Password must be at least 8 characters.";
@@ -149,27 +156,27 @@ export function createAccount(name: string, email: string, password: string) {
 }
 
 export function authenticate(email: string, password: string) {
-  const emailError = validateEmail(email);
+  const identifierError = validateLoginIdentifier(email);
   const passwordError = validatePassword(password);
-  if (emailError || passwordError) {
-    return { ok: false as const, error: emailError || passwordError };
+  if (identifierError || passwordError) {
+    return { ok: false as const, error: identifierError || passwordError };
   }
-  const normalizedEmail = normalizeEmail(email);
-  if (isSecurityAttemptBlocked("login", normalizedEmail)) {
+  const normalizedIdentifier = normalizeEmail(email);
+  if (isSecurityAttemptBlocked("login", normalizedIdentifier)) {
     return { ok: false as const, error: "Too many login attempts. Try again later." };
   }
 
   try {
     const stored = getDatabase().prepare(`
       SELECT id, name, email, password_salt, password_hash, created_at
-      FROM users WHERE email = ?
-    `).get(normalizedEmail) as DatabaseUser | undefined;
+      FROM users WHERE email = ? OR lower(name) = ?
+    `).get(normalizedIdentifier, normalizedIdentifier) as DatabaseUser | undefined;
 
     if (!stored || !passwordMatches(password, stored)) {
-      recordSecurityFailure("login", normalizedEmail);
+      recordSecurityFailure("login", normalizedIdentifier);
       return { ok: false as const, error: "Email or password is incorrect." };
     }
-    clearSecurityAttempt("login", normalizedEmail);
+    clearSecurityAttempt("login", normalizedIdentifier);
     return { ok: true as const, user: publicUser(stored) };
   } catch {
     return { ok: false as const, error: "Unable to sign in due to a database error." };

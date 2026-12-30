@@ -2,14 +2,14 @@
 
 ## Summary
 
-PostMitra currently has **6 documented development phases**:
+PostMitra currently has **7 documented development phases**, with Phase 07 proposed but not approved:
 
 - **Completed:** 6
 - **In progress:** 0
-- **Pending or blocked:** 0
+- **Pending or blocked:** 1 proposed
 - **Unplanned future phases:** 0 officially defined
 
-Phase status means a phase has implementation evidence and required verification. No Phase 07 scope or later roadmap has been officially documented.
+Phase status means a phase has implementation evidence and required verification. Phase 07 has a proposed scope only and no implementation evidence.
 
 ## Overall phase table
 
@@ -21,6 +21,8 @@ Phase status means a phase has implementation evidence and required verification
 | 04 | Content Creation and Persistence | Completed / Accepted | Reel/post/poster drafts, save/list/edit/delete, ownership, dashboard library | 21 later-suite content coverage, browser CRUD and cross-user checks |
 | 05 | Account Profile and Workspace Management | Completed / Accepted | Profile viewing/name updates, password changes, settings UI | 21 later-suite account coverage, browser settings and password flows |
 | 06 | Content Planning and Calendar | Completed / Accepted | Draft/Scheduled/Archived planning, calendar, rescheduling, status history, real metrics | 21 tests, lint, typecheck, build, browser calendar and mobile verification |
+| 07A | AI Content Generation | Partially Completed / Provider Blocked | Provider-independent AI adapter, AI Studio, usage tracking, save-to-creations | 23 tests, lint, typecheck, build, browser not-configured test; live provider credentials not supplied |
+| 07B-07I | Remaining Phase 07 Sub-Phases | Authorized / Pending | Media, OAuth, publishing, analytics, billing, jobs, security | Scope and blocker tracking only; implementation pending |
 
 ## Phase 01 — Project Foundation
 
@@ -264,16 +266,16 @@ Calendar scheduling is planning only.
 
 | Category | Count |
 |---|---:|
-| Official/documented phases | 6 |
+| Official/documented phases | 7 |
 | Completed phases | 6 |
 | In-progress phases | 0 |
-| Pending phases | 0 |
+| Proposed/pending phases | 1 |
 | Blocked phases | 0 |
-| Phase 07 or later phases officially defined | 0 |
+| Future phases beyond Phase 07 officially defined | 0 |
 
 ## Pending and future work
 
-The repository does not currently contain an official pending phase specification. Items listed below are possible future work, not pending phases:
+The repository now contains one proposed Phase 07 scope awaiting approval. Items below should not be treated as implementation-approved unless included in an approved Phase 07 sub-phase:
 
 - AI-assisted content generation.
 - Image/video upload and media management.
@@ -291,4 +293,6 @@ The repository does not currently contain an official pending phase specificatio
 
 **PostMitra Phase 01–06: COMPLETED / ACCEPTED**
 
-No official Phase 07 scope exists. Phase 07 planning should begin only after a separate approved specification is added.
+**PostMitra Phase 07: PROPOSED – AWAITING APPROVAL**
+
+No Phase 07 implementation is complete.

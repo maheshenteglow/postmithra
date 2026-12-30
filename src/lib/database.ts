@@ -171,6 +171,25 @@ function migratePhase06(db: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS idx_creation_status_history
       ON creation_status_history(creation_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      model TEXT NOT NULL,
+      operation TEXT NOT NULL,
+      tone TEXT,
+      length TEXT,
+      variations INTEGER NOT NULL,
+      success INTEGER NOT NULL,
+      input_tokens INTEGER,
+      output_tokens INTEGER,
+      error_code TEXT,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_user_created
+      ON ai_usage(user_id, created_at DESC);
   `);
 }
 
