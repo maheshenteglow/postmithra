@@ -1,12 +1,13 @@
-import { CalendarDays, Clapperboard, FileText, ImagePlus, LayoutDashboard, Library, Settings, Sparkles } from "lucide-react";
+import { CalendarDays, Clapperboard, FileText, LayoutDashboard, Library, Settings, Sparkles, Images, Palette } from "lucide-react";
 
 export const dashboardLinks = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { label: "AI studio", href: "/dashboard/ai", icon: Sparkles },
+  { label: "AI Content Studio", href: "/dashboard/ai", icon: Sparkles },
   { label: "Reel ideas", href: "/dashboard/reels", icon: Clapperboard },
   { label: "Post assistant", href: "/dashboard/posts", icon: FileText },
-  { label: "AI poster", href: "/dashboard/poster", icon: ImagePlus },
+  { label: "Poster Designer", href: "/dashboard/poster-designer", icon: Palette },
   { label: "My creations", href: "/dashboard/creations", icon: Library },
-  { label: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
+  { label: "Media Library", href: "/dashboard/media", icon: Images },
+  { label: "Content Calendar", href: "/dashboard/calendar", icon: CalendarDays },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];

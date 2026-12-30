@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getDatabase, type StoredCreation } from "./database";
+import { listCreationMediaIds, syncCreationMedia, validateOwnedMediaIds } from "./media";
 
 export type CreationType = "reel" | "post" | "poster";
 
@@ -12,6 +13,7 @@ export type CreationInput = {
   timezone?: string | null;
   channel?: string | null;
   notes?: string | null;
+  mediaIds?: string[];
 };
 
 export type CreationFilters = {
@@ -53,31 +55,35 @@ export function validateCreation(input: CreationInput) {
 }
 
 export function createCreation(userId: string, input: CreationInput) {
-  const error = validateCreation(input);
+  const error = validateCreation(input) || validateOwnedMediaIds(userId, input.mediaIds);
   if (error) return { ok: false as const, error };
 
   const now = Date.now();
   const id = randomBytes(16).toString("hex");
   const status = input.status || "draft";
   try {
-    getDatabase().prepare(`
-      INSERT INTO creations
-        (id, user_id, type, title, payload, status, scheduled_at, timezone, channel, notes, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id,
-      userId,
-      input.type,
-      input.title.trim(),
-      JSON.stringify(input.payload),
-      status,
-      status === "scheduled" ? input.scheduledAt || null : null,
-      input.timezone?.trim() || null,
-      input.channel?.trim() || null,
-      input.notes?.trim() || null,
-      now,
-      now,
-    );
+    const db = getDatabase();
+    db.transaction(() => {
+      db.prepare(`
+        INSERT INTO creations
+          (id, user_id, type, title, payload, status, scheduled_at, timezone, channel, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        userId,
+        input.type,
+        input.title.trim(),
+        JSON.stringify(input.payload),
+        status,
+        status === "scheduled" ? input.scheduledAt || null : null,
+        input.timezone?.trim() || null,
+        input.channel?.trim() || null,
+        input.notes?.trim() || null,
+        now,
+        now,
+      );
+      if (input.mediaIds?.length) syncCreationMedia(userId, id, input.mediaIds);
+    })();
     return { ok: true as const, creation: getCreation(userId, id) };
   } catch {
     return { ok: false as const, error: "Unable to save the creation due to a database error." };
@@ -151,59 +157,66 @@ export function getCreation(userId: string, id: string) {
 }
 
 export function updateCreation(userId: string, id: string, input: CreationInput) {
-  const error = validateCreation(input);
+  const error = validateCreation(input) || validateOwnedMediaIds(userId, input.mediaIds);
   if (error) return { ok: false as const, error };
 
   try {
-    const existing = getDatabase().prepare(`
-      SELECT id, type, status, scheduled_at, timezone, channel, notes FROM creations
-      WHERE id = ? AND user_id = ?
-    `).get(id, userId) as {
-      id: string;
-      type: CreationType;
-      status: "draft" | "scheduled" | "archived";
-      scheduled_at: number | null;
-      timezone: string | null;
-      channel: string | null;
-      notes: string | null;
-    } | undefined;
-    if (!existing) return { ok: false as const, error: "Creation not found." };
-    if (existing.type !== input.type) {
-      return { ok: false as const, error: "A draft cannot change creation type." };
-    }
+    const db = getDatabase();
+    const update = db.transaction(() => {
+      const existing = db.prepare(`
+        SELECT id, type, status, scheduled_at, timezone, channel, notes FROM creations
+        WHERE id = ? AND user_id = ?
+      `).get(id, userId) as {
+        id: string;
+        type: CreationType;
+        status: "draft" | "scheduled" | "archived";
+        scheduled_at: number | null;
+        timezone: string | null;
+        channel: string | null;
+        notes: string | null;
+      } | undefined;
+      if (!existing) return { ok: false as const, error: "Creation not found." };
+      if (existing.type !== input.type) {
+        return { ok: false as const, error: "A draft cannot change creation type." };
+      }
 
-    const status = input.status || existing.status;
-    const scheduledAt = status === "scheduled"
-      ? input.scheduledAt ?? existing.scheduled_at
-      : null;
-    if (status === "scheduled" && (!scheduledAt || scheduledAt <= 0)) {
-      return { ok: false as const, error: "Choose a valid scheduled date and time." };
-    }
+      const status = input.status || existing.status;
+      const scheduledAt = status === "scheduled"
+        ? input.scheduledAt ?? existing.scheduled_at
+        : null;
+      if (status === "scheduled" && (!scheduledAt || scheduledAt <= 0)) {
+        return { ok: false as const, error: "Choose a valid scheduled date and time." };
+      }
 
-    const result = getDatabase().prepare(`
-      UPDATE creations
-      SET title = ?, payload = ?, status = ?, scheduled_at = ?, timezone = ?, channel = ?, notes = ?, updated_at = ?
-      WHERE id = ? AND user_id = ?
-    `).run(
-      input.title.trim(),
-      JSON.stringify(input.payload),
-      status,
-      scheduledAt,
-      input.timezone !== undefined ? input.timezone?.trim() || null : existing.timezone,
-      input.channel !== undefined ? input.channel?.trim() || null : existing.channel,
-      input.notes !== undefined ? input.notes?.trim() || null : existing.notes,
-      Date.now(),
-      id,
-      userId,
-    );
-    if (result.changes === 0) return { ok: false as const, error: "Creation not found." };
-    if (existing.status !== status) {
-      getDatabase().prepare(`
-        INSERT INTO creation_status_history
-          (id, creation_id, user_id, previous_status, new_status, note, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(randomBytes(16).toString("hex"), id, userId, existing.status, status, null, Date.now());
-    }
+      const result = db.prepare(`
+        UPDATE creations
+        SET title = ?, payload = ?, status = ?, scheduled_at = ?, timezone = ?, channel = ?, notes = ?, updated_at = ?
+        WHERE id = ? AND user_id = ?
+      `).run(
+        input.title.trim(),
+        JSON.stringify(input.payload),
+        status,
+        scheduledAt,
+        input.timezone !== undefined ? input.timezone?.trim() || null : existing.timezone,
+        input.channel !== undefined ? input.channel?.trim() || null : existing.channel,
+        input.notes !== undefined ? input.notes?.trim() || null : existing.notes,
+        Date.now(),
+        id,
+        userId,
+      );
+      if (result.changes === 0) return { ok: false as const, error: "Creation not found." };
+      if (input.mediaIds !== undefined) syncCreationMedia(userId, id, input.mediaIds);
+      if (existing.status !== status) {
+        db.prepare(`
+          INSERT INTO creation_status_history
+            (id, creation_id, user_id, previous_status, new_status, note, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(randomBytes(16).toString("hex"), id, userId, existing.status, status, null, Date.now());
+      }
+      return { ok: true as const };
+    });
+    const result = update();
+    if (!result.ok) return result;
     return { ok: true as const, creation: getCreation(userId, id) };
   } catch {
     return { ok: false as const, error: "Unable to update the creation due to a database error." };
@@ -235,6 +248,7 @@ export function publicCreation(row: StoredCreation) {
     timezone: row.timezone,
     channel: row.channel,
     notes: row.notes,
+    mediaIds: listCreationMediaIds(row.user_id, row.id),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -20,6 +20,7 @@ type Creation = {
   timezone: string | null;
   channel: string | null;
   notes: string | null;
+  mediaIds: string[];
 };
 
 type HistoryEntry = {
@@ -174,9 +175,9 @@ export function EditCreation({ id }: { id: string }) {
           </div>
         </div>
       )}
-      {!loading && creation?.type === "reel" && <ReelDraftForm creationId={creation.id} initialPayload={creation.payload} />}
-      {!loading && creation?.type === "post" && <PostDraftForm creationId={creation.id} initialPayload={creation.payload} />}
-      {!loading && creation?.type === "poster" && <PosterDraftForm creationId={creation.id} initialPayload={creation.payload} />}
+      {!loading && creation?.type === "reel" && <ReelDraftForm creationId={creation.id} initialPayload={creation.payload} initialMediaIds={creation.mediaIds} />}
+      {!loading && creation?.type === "post" && <PostDraftForm creationId={creation.id} initialPayload={creation.payload} initialMediaIds={creation.mediaIds} />}
+      {!loading && creation?.type === "poster" && <PosterDraftForm creationId={creation.id} initialPayload={creation.payload} initialMediaIds={creation.mediaIds} />}
     </Card>
   );
 }

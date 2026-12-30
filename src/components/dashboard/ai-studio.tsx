@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { MediaBrowser } from "@/components/dashboard/media-browser";
 
 type Usage = {
   total: number;
@@ -23,6 +24,7 @@ export function AIStudio() {
   const [providerConfigured, setProviderConfigured] = useState<boolean | null>(null);
   const [providerName, setProviderName] = useState("");
   const [results, setResults] = useState<string[]>([]);
+  const [mediaIds, setMediaIds] = useState<string[]>([]);
   const [usage, setUsage] = useState<Usage>({ total: 0, successful: 0, failed: 0 });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -54,6 +56,8 @@ export function AIStudio() {
     setLoading(true);
     setMessage("");
     setError("");
+    setResults([]);
+    setEdited({});
     try {
       const response = await fetch("/api/ai/generate", {
         method: "POST",
@@ -101,6 +105,7 @@ export function AIStudio() {
             tone,
             aiGenerated: true,
           },
+          mediaIds,
         }),
       });
       const data = await response.json();
@@ -188,6 +193,10 @@ export function AIStudio() {
             {loading ? "Generating..." : "Generate content"}
           </Button>
         </form>
+
+        <div className="mt-6 rounded-2xl border border-line p-4">
+          <MediaBrowser compact selectedIds={mediaIds} onSelectionChange={setMediaIds} />
+        </div>
 
         {results.length > 0 && (
           <div className="mt-7 space-y-4">

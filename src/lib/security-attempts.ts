@@ -65,3 +65,42 @@ export function clearSecurityAttempt(action: string, key: string) {
     WHERE action = ? AND key = ?
   `).run(action, key);
 }
+
+export function consumeApiRateLimit(
+  action: string,
+  userId: string,
+  limit: number,
+  windowMs: number,
+) {
+  const db = getDatabase();
+  const now = Date.now();
+  return db.transaction(() => {
+    const row = db.prepare(`
+      SELECT window_start, request_count
+      FROM api_rate_limits
+      WHERE action = ? AND user_id = ?
+    `).get(action, userId) as { window_start: number; request_count: number } | undefined;
+
+    if (!row || row.window_start <= now - windowMs) {
+      db.prepare(`
+        INSERT INTO api_rate_limits (action, user_id, window_start, request_count)
+        VALUES (?, ?, ?, 1)
+        ON CONFLICT(action, user_id) DO UPDATE SET
+          window_start = excluded.window_start,
+          request_count = 1
+      `).run(action, userId, now);
+      return { allowed: true, retryAfterMs: 0 };
+    }
+
+    if (row.request_count >= limit) {
+      return { allowed: false, retryAfterMs: Math.max(windowMs - (now - row.window_start), 0) };
+    }
+
+    db.prepare(`
+      UPDATE api_rate_limits
+      SET request_count = request_count + 1
+      WHERE action = ? AND user_id = ?
+    `).run(action, userId);
+    return { allowed: true, retryAfterMs: 0 };
+  })();
+}

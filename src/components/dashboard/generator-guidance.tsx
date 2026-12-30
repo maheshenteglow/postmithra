@@ -22,7 +22,7 @@ export function GeneratorGuidance({
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-700 shadow-card">
           <Icon size={19} aria-hidden="true" />
         </span>
-        <Badge variant="muted">Preview</Badge>
+        <Badge variant="muted">Guidance</Badge>
       </div>
       <h2 className="font-display font-bold text-ink">{title}</h2>
       <ul className="mt-4 space-y-3 text-sm text-slate-600">
@@ -39,7 +39,7 @@ export function GeneratorGuidance({
         </p>
       )}
       <p className="mt-4 text-xs leading-5 text-muted">
-        Generation is not connected in this foundation phase.
+        Review your content and attachments before saving; drafts remain private to your account.
       </p>
     </Card>
   );

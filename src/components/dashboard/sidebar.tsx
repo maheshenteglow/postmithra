@@ -39,8 +39,8 @@ export function Sidebar() {
         })}
       </nav>
       <div className="mt-auto rounded-2xl border border-brand-100 bg-brand-50/70 p-4">
-        <p className="text-xs font-bold text-ink">PostMitra foundation</p>
-        <p className="mt-1 text-xs leading-5 text-muted">A UI preview with sample content. AI tools are not connected yet.</p>
+        <p className="text-xs font-bold text-ink">Your creative workspace</p>
+        <p className="mt-1 text-xs leading-5 text-muted">Generate copy, manage private images, and keep drafts ready to edit.</p>
       </div>
     </aside>
   );

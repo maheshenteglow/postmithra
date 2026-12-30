@@ -17,7 +17,39 @@ new Function("exports", "require", "module", providerCode)(
   createRequire(import.meta.url),
   providerModule,
 );
-const { generateAIContent, AIProviderError } = providerModule.exports;
+const { aiProviderConfig, generateAIContent, AIProviderError } = providerModule.exports;
+
+test("OpenAI provider accepts only the official Responses API endpoint", () => {
+  const originalEnvironment = {
+    AI_PROVIDER: process.env.AI_PROVIDER,
+    AI_API_URL: process.env.AI_API_URL,
+    AI_API_KEY: process.env.AI_API_KEY,
+    AI_MODEL: process.env.AI_MODEL,
+  };
+  process.env.AI_PROVIDER = "openai";
+  process.env.AI_API_KEY = "test-key-not-a-credential";
+  process.env.AI_MODEL = "gpt-6-luna";
+  try {
+    process.env.AI_API_URL = "https://api.openai.com/v1/responses";
+    assert.equal(aiProviderConfig().configured, true);
+    for (const apiUrl of [
+      "http://api.openai.com/v1/responses",
+      "https://api.openai.com.evil.test/v1/responses",
+      "https://api.openai.com:8443/v1/responses",
+      "https://user@api.openai.com/v1/responses",
+      "https://api.openai.com/v1/responses?proxy=1",
+      "https://api.openai.com/v1/responses/",
+    ]) {
+      process.env.AI_API_URL = apiUrl;
+      assert.equal(aiProviderConfig().configured, false, apiUrl);
+    }
+  } finally {
+    for (const [name, value] of Object.entries(originalEnvironment)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
 
 test("AI usage table and owner-scoped usage records are persistent", () => {
   const directory = mkdtempSync(join(tmpdir(), "postmitra-phase07a-"));
@@ -169,6 +201,21 @@ test("OpenAI provider errors are classified without exposing provider response d
     }
 
     globalThis.fetch = async () => Response.json({
+      error: { code: "insufficient_quota", message: "private billing response" },
+    }, { status: 429 });
+    await assert.rejects(
+      generateAIContent({
+        prompt: "test",
+        platform: "General",
+        tone: "Friendly",
+        length: "Medium",
+        variations: 1,
+      }),
+      (error) => error instanceof AIProviderError && error.code === "AI_PROVIDER_QUOTA" &&
+        !error.message.includes("private billing response"),
+    );
+
+    globalThis.fetch = async () => Response.json({
       status: "completed",
       output: [{ type: "message", content: [{ type: "refusal", refusal: "private refusal detail" }] }],
     });
@@ -182,6 +229,36 @@ test("OpenAI provider errors are classified without exposing provider response d
       }),
       (error) => error instanceof AIProviderError && error.code === "AI_PROVIDER_REFUSAL" &&
         !error.message.includes("private refusal detail"),
+    );
+
+    globalThis.fetch = async () => Response.json({
+      status: "completed",
+      output_text: "not structured output",
+    });
+    await assert.rejects(
+      generateAIContent({
+        prompt: "test",
+        platform: "General",
+        tone: "Friendly",
+        length: "Medium",
+        variations: 1,
+      }),
+      (error) => error instanceof AIProviderError && error.code === "AI_PROVIDER_INVALID_RESPONSE",
+    );
+
+    globalThis.fetch = async () => Response.json({
+      status: "completed",
+      output_text: JSON.stringify({ variations: ["only one"] }),
+    });
+    await assert.rejects(
+      generateAIContent({
+        prompt: "test",
+        platform: "General",
+        tone: "Friendly",
+        length: "Medium",
+        variations: 2,
+      }),
+      (error) => error instanceof AIProviderError && error.code === "AI_PROVIDER_INVALID_RESPONSE",
     );
   } finally {
     globalThis.fetch = originalFetch;

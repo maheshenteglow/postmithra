@@ -10,8 +10,8 @@ export default function PosterPage() {
     <DashboardShell>
       <PageHeader
         eyebrow="Design with PostMitra"
-        title="AI Poster Generator"
-        description="Set up the details for a promotional creative and save a poster draft."
+        title="Poster Draft Brief"
+        description="Save campaign details or open Poster Designer to create and export the artwork."
       />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5 sm:p-7">
@@ -27,7 +27,7 @@ export default function PosterPage() {
         <GeneratorGuidance
           title="Poster design tips"
           points={["Keep the main heading short and clear.", "Use one primary offer or message.", "Choose a format for your intended channel.", "Check wording and dates before sharing."]}
-          tip="The form saves a content brief only; it does not create or upload artwork."
+          tip="Use Poster Designer to build a live canvas, export a PNG or JPG, and attach it to a saved draft."
           icon={ImagePlus}
         />
       </div>

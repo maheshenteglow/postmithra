@@ -32,7 +32,7 @@ export default async function DashboardPage() {
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/90"><Sparkles size={12}/> Your AI content studio</span>
           <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-[38px]">Create something<br className="hidden sm:block"/> worth sharing.</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">Turn your ideas into scroll-stopping reels, engaging posts and beautiful posters — all with a little help from AI.</p>
-          <Link href="/dashboard/reels" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-bold text-brand-700 shadow-sm transition hover:bg-brand-50">Start creating <ArrowRight size={15}/></Link>
+          <Link href="/dashboard/ai" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-bold text-brand-700 shadow-sm transition hover:bg-brand-50">Open AI Content Studio <ArrowRight size={15}/></Link>
         </div>
         <div className="absolute bottom-7 right-8 hidden items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm xl:flex">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15"><Zap size={18}/></div>
@@ -66,7 +66,7 @@ export default async function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <FeatureCard title="Reel Idea Generator" description="Find fresh ideas, hooks and ready-to-shoot scripts for your next reel." href="/dashboard/reels" icon={Clapperboard} iconBg="bg-violet-50" iconClass="text-violet-600"/>
           <FeatureCard title="Post Content Assistant" description="Write captions, stories, carousels and promotions that sound like you." href="/dashboard/posts" icon={FileText} iconBg="bg-sky-50" iconClass="text-sky-600"/>
-          <FeatureCard title="AI Poster Generator" description="Create branded promotional posters for products, offers and events." href="/dashboard/poster" icon={ImagePlus} iconBg="bg-amber-50" iconClass="text-amber-600" tag="New"/>
+          <FeatureCard title="Poster Designer" description="Design, preview, export, and save promotional posters with your uploaded images." href="/dashboard/poster-designer" icon={ImagePlus} iconBg="bg-amber-50" iconClass="text-amber-600" tag="New"/>
         </div>
       </section>
 
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
           {recent.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="text-sm font-bold text-ink">No saved drafts yet</p>
-              <p className="mt-1 text-xs text-muted">Create a reel, post, or poster brief to start your library.</p>
+              <p className="mt-1 text-xs text-muted">Generate content, attach media, and save a draft to start your library.</p>
             </div>
           ) : recent.map((item, i) => (
             <Link key={item.id} href="/dashboard/creations" className={`flex items-center gap-3 px-4 py-4 md:px-5 ${i !== recent.length - 1 ? "border-b border-line" : ""}`}>
@@ -92,8 +92,8 @@ export default async function DashboardPage() {
       </section>
 
       <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/70 p-5 sm:flex-row sm:items-center">
-        <div><p className="text-sm font-bold text-ink">A little structure makes content easier.</p><p className="mt-1 text-xs text-muted">Choose one of the preview tools above to explore the PostMitra foundation.</p></div>
-        <Link href="/dashboard/posts" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-xs font-bold text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">Open post assistant <ArrowRight size={14}/></Link>
+        <div><p className="text-sm font-bold text-ink">A little structure makes content easier.</p><p className="mt-1 text-xs text-muted">Keep drafts and their uploaded images together as you refine your campaign.</p></div>
+        <Link href="/dashboard/ai" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-xs font-bold text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">Open AI Studio <ArrowRight size={14}/></Link>
       </div>
     </DashboardShell>
   );

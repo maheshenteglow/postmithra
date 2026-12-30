@@ -2,9 +2,9 @@
 
 ## Phase status
 
-**Approved scope - 07A implementation in progress**
+**07A and 07B implemented and locally verified; 07C-07I remain out of scope**
 
-No Phase 07 feature is implemented. This document is the required technical scope and discovery record. Implementation must not start until the user approves this scope or an explicitly revised scope.
+The authenticated PostMitra workflow completed a real OpenAI Responses API request using `gpt-6-luna`, returned three variations, and persisted successful token usage. AI edits/copy/save, private uploads, ownership checks, attached drafts, poster design/export, and local SQLite persistence were exercised with isolated synthetic accounts and a temporary database. See the [07A report](../phase-07a/README.md) and [07B report](../phase-07b/README.md) for evidence and limitations. Social OAuth/publishing, analytics, billing, and background jobs are not implemented.
 
 ## 1. Existing implementation audit
 
@@ -43,14 +43,14 @@ Transform PostMitra into an AI-assisted, provider-connected social content manag
 
 Phase 07 is divided into sub-phases so external credentials and provider approvals do not block independently testable local work.
 
-No provider is selected or activated in this proposal.
+OpenAI is selected for Phase 07A. A rotated API key is configured locally, and a direct Responses API generation has been verified.
 
 ## 3. Sub-phase plan
 
 | Sub-phase | Scope | Recommended start | External approval |
 |---|---|---|---|
-| 07A | AI content generation | After provider selection | AI API account and credentials |
-| 07B | Media library and poster design | Before external integrations | Optional local storage or approved object storage |
+| 07A | AI content generation | Implemented and locally verified | OpenAI API account and credentials |
+| 07B | Media library and poster design | Implemented with private local storage | Cloud storage approval before production |
 | 07C | Social account OAuth | After provider selection | Meta/LinkedIn developer applications |
 | 07D | Social publishing | After OAuth approval | Platform API access and permissions |
 | 07E | Advanced calendar | After 07A-07D interfaces exist | None for local planning |
@@ -71,7 +71,9 @@ Features:
 - Reels scripts and promotional copy.
 - Professional, friendly, promotional, informative, engaging, and creative tones.
 - Short, medium, and long length options.
-- Regenerate, edit, save to My Creations, and schedule.
+- Regenerate, edit, copy, and save to My Creations.
+- Reel script ideas and post copy use the same authenticated server-side provider route.
+- Saved drafts can continue through the existing Phase 06 planning workflow.
 
 Provider-independent architecture:
 
@@ -83,13 +85,11 @@ Provider-independent architecture:
 - Timeout, retry, rate-limit, usage-limit, and provider-error handling.
 - Per-user usage records.
 
-Candidate providers require approval:
+Provider decision:
 
-- OpenAI-compatible API.
-- Google Gemini.
-- Another provider selected explicitly by the project owner.
+- OpenAI Responses API, selected by the project owner for Phase 07A.
 
-No provider is chosen in this proposal.
+Google Gemini and other providers remain out of scope.
 
 ### 07B - Media library and poster designer
 
@@ -101,23 +101,18 @@ Features:
 - Image preview and deletion.
 - Media selection for content drafts.
 - Editable poster templates.
-- Heading, description, CTA, brand colors, fonts, cropping/resizing.
-- Platform dimensions.
+- Heading, description, CTA, font size, alignment, position, and colors.
+- Square, portrait, and story canvas dimensions; source images use a cover crop.
 - PNG/JPG export.
-- Attach media to scheduled drafts.
+- Attach uploaded images and exported posters to saved drafts.
 
 Storage decision:
 
-- Local filesystem storage is the least disruptive initial implementation.
+- Private local filesystem storage is implemented behind `src/lib/media-storage.ts`.
 - Production object storage must be approved before deployment.
-- Private signed URLs or server proxying should be used for private media.
+- Private image access is proxied through authenticated owner-checked API routes.
 
-Candidate storage provider:
-
-- Local server storage initially.
-- S3-compatible storage as a future approved option.
-
-No storage provider or third-party dependency is selected.
+Local media is stored outside `public/`; the database stores metadata and opaque storage names. `POSTMITRA_MEDIA_DIR` can select an absolute storage directory. S3-compatible storage remains a future option and is not implemented.
 
 ### 07C - Social account OAuth
 
@@ -307,21 +302,33 @@ Provider-independent interfaces:
 
 ## 6. Database changes
 
-Preserve all existing tables and records.
+Migration 701 adds the local Phase 07B tables transactionally. Existing users, sessions, creations, and AI usage remain in place.
 
-Proposed entities:
+Implemented entities:
 
 ### `media_assets`
 
-- ID.
-- User ID.
-- File name/type/size.
-- Storage key/path.
-- Width/height.
-- Thumbnail key.
-- Created/updated timestamps.
+- Opaque ID and owner ID.
+- Sanitized original name, detected MIME type, byte size, opaque storage name, and upload time.
+- Per-user and owner/name indexes.
+
+### `creation_media`
+
+- Creation ID, media ID, owner ID, and attachment time.
+- Composite foreign keys prevent cross-owner media attachment.
+
+### `poster_designs`
+
+- Owner and poster creation IDs.
+- Optional source image ID, exported media ID, serialized design fields, and timestamps.
+
+### `api_rate_limits`
+
+- Persistent action/user request window and count for AI, upload, and poster-save limits.
 
 ### `social_accounts`
+
+Future proposal; not created in Phase 07A/07B.
 
 - ID.
 - User ID.
@@ -373,15 +380,7 @@ Proposed entities:
 
 ### `ai_usage`
 
-- ID.
-- User ID.
-- Provider.
-- Model.
-- Operation.
-- Input/output usage.
-- Estimated cost.
-- Success/error.
-- Timestamp.
+- Existing Phase 06 table retained and used for owner-scoped provider/model/operation, input/output token, success/error, and timestamp records.
 
 ### `analytics_snapshots`
 
@@ -447,24 +446,25 @@ Proposed entities:
 - IP/session metadata.
 - Timestamp.
 
-## 7. Proposed API routes
+## 7. Implemented and proposed API routes
 
-Representative routes, subject to approval:
+Implemented local routes:
 
 ### AI
 
 - `GET /api/ai/config`
 - `POST /api/ai/generate`
-- `POST /api/ai/regenerate`
 - `GET /api/ai/usage`
 
 ### Media
 
-- `POST /api/media/upload`
+- `POST /api/media`
 - `GET /api/media`
-- `GET /api/media/[id]`
+- `GET /api/media/[id]/file`
 - `DELETE /api/media/[id]`
-- `POST /api/posters/export`
+- `POST /api/poster-designs`
+
+The following social, publishing, analytics, billing, and advanced calendar routes are proposals only:
 
 ### Social accounts
 
@@ -535,15 +535,14 @@ Required states:
 
 ## 9. External dependencies and credentials
 
-Before implementation, the project owner must supply and approve:
+The local 07A/07B implementation uses the approved OpenAI account and private filesystem storage. Later sub-phases require separate approval and external setup:
 
-- AI provider account/API key and model policy.
 - Meta developer account and app.
 - Meta OAuth client credentials and Instagram/Facebook Page permissions.
 - LinkedIn developer account and OAuth credentials/scopes.
 - Razorpay or Stripe account and sandbox credentials.
 - Payment webhook secret and HTTPS callback URL.
-- Media storage decision and credentials if cloud storage is required.
+- Cloud media storage decision and credentials if remote storage is required.
 - Analytics permission scope.
 - Background worker deployment provider if cloud queueing is required.
 - Encrypted token-key environment variable.
@@ -569,14 +568,11 @@ Environment variables must be server-only unless explicitly public.
 
 ## 11. Migration strategy
 
-- Add Phase 07 tables with `CREATE TABLE IF NOT EXISTS`.
-- Add columns to existing tables only when unavoidable.
-- Preserve `users`, `sessions`, `security_attempts`, `creations`, and `creation_status_history`.
-- Add foreign keys and indexes.
-- Test migrations twice on a copy.
-- Back up the SQLite file before migration.
-- Use foreign-key checks after migration.
-- Document PostgreSQL migration requirements without switching databases in Phase 07 without approval.
+- Migration 701 creates the media, attachment, poster-design, and API-rate-limit tables within a transaction.
+- Existing `users`, `sessions`, `security_attempts`, `creations`, `creation_status_history`, and `ai_usage` records are preserved.
+- Composite foreign keys and indexes enforce media/creation ownership.
+- Tests cover legacy-record preservation, database reopen, owner isolation, and `foreign_key_check`.
+- The app continues using SQLite; no PostgreSQL/Supabase schema migration was introduced.
 
 ## 12. Testing strategy
 
@@ -692,15 +688,15 @@ Potential delivery:
 
 ## 15. Implementation dependencies
 
-1. Provider selection.
-2. External developer account approval.
-3. Merchant account approval.
-4. HTTPS callback/domain availability.
-5. Media storage decision.
-6. Queue/deployment decision.
-7. PostgreSQL decision if the SQLite architecture becomes insufficient.
-8. Subscription plan and usage-limit decisions.
-9. Poster template/design requirements.
+Remaining dependencies apply to 07C-07I:
+
+1. Social developer account approvals and platform permissions.
+2. HTTPS callback/domain availability.
+3. Merchant account and sandbox credentials.
+4. Queue/deployment decision.
+5. PostgreSQL decision if the SQLite architecture becomes insufficient.
+6. Subscription plan and usage-limit decisions.
+7. Additional poster templates/design requirements if requested.
 
 ## 16. Risks and blockers
 
@@ -708,7 +704,7 @@ Potential delivery:
 - OAuth callback and domain configuration.
 - Platform publishing format restrictions.
 - AI provider cost/rate limits.
-- Media storage growth.
+- Local media storage growth and single-host availability.
 - Webhook reliability.
 - Payment regulatory/compliance requirements.
 - SQLite scalability for large production queues.
@@ -719,11 +715,12 @@ Potential delivery:
 ## 17. Features reserved for future approval
 
 - Real publishing.
-- AI provider integration.
 - OAuth account connections.
 - Analytics synchronization.
 - Payment collection.
 - Cloud media storage.
+- AI image generation.
+- AI image generation.
 - Team workspaces.
 - Advanced role permissions.
 - External queue services.
@@ -735,22 +732,32 @@ Potential delivery:
 
 ### Status
 
-**Partially completed / provider execution blocked**
+**Implemented and locally verified**
 
-Independently testable 07A functionality is implemented. Actual provider calls remain blocked until `AI_API_URL`, `AI_API_KEY`, and `AI_MODEL` are supplied.
+The authenticated PostMitra AI Studio completed a real OpenAI Responses request using `gpt-6-luna`, returned three variations, and recorded one successful owner-scoped usage row with provider/model and token usage. A synthetic account and isolated SQLite database were used for UI verification.
 
 ### Implemented
 
 - Provider-independent server-side AI service interface.
 - Configurable provider name/model metadata.
-- OpenAI-compatible chat-completions adapter.
+- OpenAI Responses API adapter.
 - Platform, tone, length, and variation controls.
 - 45-second provider timeout.
-- Rate-limit, authentication, timeout, unavailable, and invalid-response handling.
+- Persistent per-user rate limit, authentication, timeout, quota, unavailable, refusal, incomplete, and invalid-response handling.
 - Owner-scoped AI usage table and usage endpoint.
 - AI usage dashboard.
 - Generated variation editing, copy, reset, and save-to-My-Creations actions.
+- Reel idea and post assistant integrations.
 - Clear unconfigured-provider error.
+
+### Provider contract and configuration
+
+- Provider: `openai`.
+- URL: `https://api.openai.com/v1/responses` (full Responses API endpoint, not the `/v1` base URL).
+- Model: `gpt-6-luna`. A successful authenticated generation verified access for the configured local account.
+- Request: authenticated JSON POST with `model`, `instructions`, `input`, `reasoning.effort`, `max_output_tokens`, and strict `text.format` JSON Schema for `{ "variations": string[] }`.
+- Response parsing: `output_text` or `output[].content[]` with `type: "output_text"`; usage comes from `usage.input_tokens` and `usage.output_tokens`. Refusals and empty/invalid responses are handled explicitly.
+- `.env.example` contains placeholders only. `.env.local` was checked without displaying its key; it remains ignored and unchanged.
 
 ### Environment variables
 
@@ -763,26 +770,27 @@ These values must remain server-side and must not be added to browser-exposed va
 
 ### Verified
 
-- Lint passed.
-- Typecheck passed.
-- 23 automated tests passed.
-- Production build passed.
-- AI Studio renders with provider-not-configured status.
-- Generation request returns HTTP 503 with `AI_PROVIDER_NOT_CONFIGURED`.
-- Usage record is written for failed provider attempts.
-- Existing account/content routes remain available.
+- `npm test`: 30 tests passed, including Responses request/schema, error mapping, persistent owner-scoped rate limits, migration, media validation, ownership, and poster-media deletion cleanup.
+- `npm run lint`: passed with two Next.js `<img>` optimization advisories in the private image preview UI.
+- `npm run typecheck`: passed.
+- `npm run build`: passed in a same-drive verification mirror. Running directly from the E: project root fails because Next.js resolves its C: `node_modules` junction incorrectly; see the report limitations.
+- `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities.
+- Real authenticated OpenAI generation from AI Studio: three variations; SQLite recorded provider `openai`, model `gpt-6-luna`, `input_tokens=176`, and `output_tokens=200`.
+- Browser verified editing, clipboard copy, draft save, reopening/editing, media attachment, and usage counts (1 success, 0 failures).
+- Provider failures are covered with mocked Responses API tests; no live failure was induced against the real account.
 
-### Provider-dependent blocker
+### Provider-dependent blocker and security note
 
-No AI provider credentials or sandbox were supplied. Actual generation, provider response parsing against a live account, token usage, and provider rate-limit behavior are not verified.
+The key was never printed or committed. This verification used an isolated temporary app mirror and database on port 3010; existing services on ports 3003 and 3004 were not stopped or modified. Keep both previously exposed keys revoked if that has not already been done.
 
-### Next sub-phase
+### Next task
 
-Phase 07A is complete for the independent implementation and blocked only for live provider verification. The next sequential sub-phase is 07B, but implementation should proceed only after reviewing unresolved 07A provider concerns.
+No remaining 07A implementation task. Any production provider failure/limit observation should use an approved test account and must not expose credentials.
 
 ## 19. Overall Phase 07 status
 
 **In Progress**
 
-- Phase 07A: Partially completed / provider execution blocked.
-- Phase 07B-07I: Pending/blocked on approval and dependencies.
+- Phase 07A: Implemented and locally verified with a real authenticated Responses API call.
+- Phase 07B: Implemented and locally verified with synthetic owner-scoped upload, draft, poster, delete, and export workflows.
+- Phase 07C-07I: Not implemented; require separate approval and external/provider/deployment decisions.

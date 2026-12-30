@@ -11,7 +11,7 @@ export default function ReelsPage() {
       <PageHeader
         eyebrow="Create with PostMitra"
         title="Reel Idea Generator"
-        description="Shape a topic into a short-form video brief and save it as a draft."
+        description="Generate reel script ideas from a brief, then edit and save your favorite."
       />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5 sm:p-7">

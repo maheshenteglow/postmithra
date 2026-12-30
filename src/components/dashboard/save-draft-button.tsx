@@ -9,9 +9,10 @@ type SaveDraftButtonProps = {
   payload: Record<string, unknown>;
   children: ReactNode;
   creationId?: string;
+  mediaIds?: string[];
 };
 
-export function SaveDraftButton({ type, title, payload, children, creationId }: SaveDraftButtonProps) {
+export function SaveDraftButton({ type, title, payload, children, creationId, mediaIds }: SaveDraftButtonProps) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -24,7 +25,7 @@ export function SaveDraftButton({ type, title, payload, children, creationId }: 
       const response = await fetch(creationId ? `/api/content/${creationId}` : "/api/content", {
         method: creationId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, title, payload }),
+        body: JSON.stringify({ type, title, payload, mediaIds }),
       });
       const data = await response.json();
       if (!response.ok) {

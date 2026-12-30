@@ -15,44 +15,72 @@ export type AIResult = {
 };
 
 type OpenAIResponse = {
+  status?: string;
+  incomplete_details?: { reason?: string };
   output_text?: string;
   output?: Array<{
     type?: string;
     content?: Array<{ type?: string; text?: string; refusal?: string }>;
   }>;
   usage?: { input_tokens?: number; output_tokens?: number };
+  error?: { code?: string; type?: string };
 };
 
 export function aiProviderConfig() {
+  const provider = process.env.AI_PROVIDER?.trim() || "openai";
+  const apiUrl = process.env.AI_API_URL?.trim() || "";
+  let officialResponsesEndpoint = false;
+  try {
+    const url = new URL(apiUrl);
+    officialResponsesEndpoint =
+      url.protocol === "https:" &&
+      url.hostname === "api.openai.com" &&
+      url.port === "" &&
+      url.username === "" &&
+      url.password === "" &&
+      url.pathname === "/v1/responses" &&
+      url.search === "" &&
+      url.hash === "";
+  } catch {
+    officialResponsesEndpoint = false;
+  }
   return {
     configured: Boolean(
+      provider === "openai" &&
+      officialResponsesEndpoint &&
       process.env.AI_API_KEY?.trim() &&
-        process.env.AI_API_URL?.trim() &&
         process.env.AI_MODEL?.trim(),
     ),
-    provider: process.env.AI_PROVIDER?.trim() || "openai",
+    provider,
     model: process.env.AI_MODEL?.trim() || "not-configured",
   };
 }
 
 export async function generateAIContent(request: AIRequest): Promise<AIResult> {
+  const provider = process.env.AI_PROVIDER?.trim() || "openai";
   const apiKey = process.env.AI_API_KEY?.trim();
   const apiUrl = process.env.AI_API_URL?.trim();
   const model = process.env.AI_MODEL?.trim();
-  if (!apiKey || !apiUrl || !model) {
+  if (provider !== "openai") {
+    throw new AIProviderError("AI_PROVIDER_UNSUPPORTED", "The configured AI provider is not supported.");
+  }
+  if (!apiKey || !apiUrl || !model || !aiProviderConfig().configured) {
     throw new AIProviderError(
       "AI_PROVIDER_NOT_CONFIGURED",
-      "AI generation is not configured. Set AI_API_URL, AI_API_KEY, and AI_MODEL.",
+      "AI generation is not configured for the OpenAI Responses API.",
     );
   }
 
   const instructions =
-    "You are a social media content assistant. Follow the requested platform, tone, and length. " +
-    "Return exactly the requested number of distinct variations in the required JSON format. " +
-    "Include relevant hashtags only when useful.";
+    "You are a social media marketing assistant. Create accurate, publish-ready copy using only facts in the brief. " +
+    "Follow the selected platform, tone, and length. Each distinct variation should contain a strong caption or " +
+    "description, a suitable marketing message or call to action when appropriate, and platform-appropriate relevant " +
+    "hashtags. Do not invent product claims, prices, dates, or business details. Return exactly the requested number " +
+    "of variations in the required JSON format.";
   const input =
     `${request.prompt}\n\nPlatform: ${request.platform}\nTone: ${request.tone}\n` +
-    `Length: ${request.length}\nReturn exactly ${request.variations} distinct variations.`;
+    `Length: ${request.length} (${request.length === "Short" ? "about 30-50 words" : request.length === "Long" ? "about 150-220 words" : "about 70-120 words"})\n` +
+    `Return exactly ${request.variations} distinct variations.`;
 
   let response: Response;
   try {
@@ -97,6 +125,23 @@ export async function generateAIContent(request: AIRequest): Promise<AIResult> {
   }
 
   if (!response.ok) {
+    let providerCode = "";
+    try {
+      const errorBody = (await response.json()) as OpenAIResponse;
+      providerCode = `${errorBody.error?.code || ""} ${errorBody.error?.type || ""}`.toLowerCase();
+    } catch {
+      providerCode = "";
+    }
+    if (
+      response.status === 402 ||
+      providerCode.includes("insufficient_quota") ||
+      providerCode.includes("billing_hard_limit")
+    ) {
+      throw new AIProviderError(
+        "AI_PROVIDER_QUOTA",
+        "The OpenAI account has insufficient API credits. Check its billing and usage limits.",
+      );
+    }
     if (response.status === 429) {
       throw new AIProviderError("AI_PROVIDER_RATE_LIMIT", "The AI provider rate limit was reached. Try again later.");
     }
@@ -118,6 +163,9 @@ export async function generateAIContent(request: AIRequest): Promise<AIResult> {
   if (refusal) {
     throw new AIProviderError("AI_PROVIDER_REFUSAL", "The AI provider could not fulfill this content request.");
   }
+  if (data.status === "incomplete") {
+    throw new AIProviderError("AI_PROVIDER_INCOMPLETE", "The AI provider stopped before completing the variations. Please try again.");
+  }
 
   const content =
     data.output_text?.trim() ||
@@ -130,33 +178,30 @@ export async function generateAIContent(request: AIRequest): Promise<AIResult> {
     throw new AIProviderError("AI_PROVIDER_EMPTY_RESPONSE", "The AI provider returned no content.");
   }
 
-  let variations: string[] = [];
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(content);
-    const candidate = Array.isArray(parsed)
-      ? parsed
-      : parsed && typeof parsed === "object" && "variations" in parsed
-        ? parsed.variations
-        : [];
-    if (Array.isArray(candidate)) {
-      variations = candidate
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
+    parsed = JSON.parse(content);
   } catch {
-    variations = content
-      .split(/\n{2,}/)
-      .map((item) => item.replace(/^\d+[.)]\s*/, "").trim())
-      .filter(Boolean);
+    throw new AIProviderError("AI_PROVIDER_INVALID_RESPONSE", "The AI provider returned an invalid content format.");
   }
-  variations = variations.slice(0, request.variations);
-  if (variations.length === 0) {
-    throw new AIProviderError("AI_PROVIDER_EMPTY_RESPONSE", "The AI provider returned no usable variations.");
+  const candidate = parsed && typeof parsed === "object" && !Array.isArray(parsed) && "variations" in parsed
+    ? parsed.variations
+    : null;
+  const variations = Array.isArray(candidate)
+    ? candidate
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean)
+    : [];
+  if (variations.length !== request.variations) {
+    throw new AIProviderError(
+      "AI_PROVIDER_INVALID_RESPONSE",
+      "The AI provider returned an incomplete set of variations. Please try again.",
+    );
   }
 
   return {
-    provider: process.env.AI_PROVIDER?.trim() || "openai",
+    provider,
     model,
     variations,
     inputTokens: data.usage?.input_tokens ?? null,

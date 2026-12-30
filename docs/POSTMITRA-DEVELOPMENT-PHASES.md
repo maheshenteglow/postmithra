@@ -2,14 +2,14 @@
 
 ## Summary
 
-PostMitra currently has **7 documented development phases**, with Phase 07 proposed but not approved:
+PostMitra has six completed foundation phases. Phase 07A (AI generation) and 07B (private media and poster design) are implemented and locally verified. Sub-phases 07C-07I remain pending and require separate provider, product, or deployment decisions.
 
-- **Completed:** 6
-- **In progress:** 0
-- **Pending or blocked:** 1 proposed
+- **Completed foundation phases:** 6
+- **Implemented and locally verified:** 2 Phase 07 sub-phases (07A-07B)
+- **Pending or blocked:** 7 proposed sub-phases (07C-07I)
 - **Unplanned future phases:** 0 officially defined
 
-Phase status means a phase has implementation evidence and required verification. Phase 07 has a proposed scope only and no implementation evidence.
+Phase status reflects implementation and verification evidence. Phase 07 verification used a real authenticated AI request and isolated synthetic users/data; production deployment readiness is not implied.
 
 ## Overall phase table
 
@@ -21,8 +21,9 @@ Phase status means a phase has implementation evidence and required verification
 | 04 | Content Creation and Persistence | Completed / Accepted | Reel/post/poster drafts, save/list/edit/delete, ownership, dashboard library | 21 later-suite content coverage, browser CRUD and cross-user checks |
 | 05 | Account Profile and Workspace Management | Completed / Accepted | Profile viewing/name updates, password changes, settings UI | 21 later-suite account coverage, browser settings and password flows |
 | 06 | Content Planning and Calendar | Completed / Accepted | Draft/Scheduled/Archived planning, calendar, rescheduling, status history, real metrics | 21 tests, lint, typecheck, build, browser calendar and mobile verification |
-| 07A | AI Content Generation | Partially Completed / Provider Blocked | Provider-independent AI adapter, AI Studio, usage tracking, save-to-creations | 23 tests, lint, typecheck, build, browser not-configured test; live provider credentials not supplied |
-| 07B-07I | Remaining Phase 07 Sub-Phases | Authorized / Pending | Media, OAuth, publishing, analytics, billing, jobs, security | Scope and blocker tracking only; implementation pending |
+| 07A | AI Content Generation | Implemented / Locally Verified | OpenAI Responses API, AI Studio/Reel/Post generation, edit/copy/save, usage tracking | 30 tests, real authenticated `gpt-6-luna` response with 3 variations, SQLite usage/tokens, lint/typecheck/build/audit |
+| 07B | Media Library and Poster Designer | Implemented / Locally Verified | Private local uploads, Media Library, poster canvas/export, draft attachments | Synthetic upload/validation/preview/delete, poster save/reopen, cross-user denials, persistence, migration and ownership tests |
+| 07C-07I | Future Phase 07 Sub-Phases | Pending / Not Implemented | Social OAuth/publishing, analytics, billing, jobs, and production readiness | Separate approvals, external credentials, and deployment decisions required |
 
 ## Phase 01 — Project Foundation
 
