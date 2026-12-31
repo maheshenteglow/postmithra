@@ -23,7 +23,8 @@ Phase status reflects implementation and verification evidence. Phase 07 verific
 | 06 | Content Planning and Calendar | Completed / Accepted | Draft/Scheduled/Archived planning, calendar, rescheduling, status history, real metrics | 21 tests, lint, typecheck, build, browser calendar and mobile verification |
 | 07A | AI Content Generation | Implemented / Locally Verified | OpenAI Responses API, AI Studio/Reel/Post generation, edit/copy/save, usage tracking | 30 tests, real authenticated `gpt-6-luna` response with 3 variations, SQLite usage/tokens, lint/typecheck/build/audit |
 | 07B | Media Library and Poster Designer | Implemented / Locally Verified | Private local uploads, Media Library, poster canvas/export, draft attachments | Synthetic upload/validation/preview/delete, poster save/reopen, cross-user denials, persistence, migration and ownership tests |
-| 07C-07I | Future Phase 07 Sub-Phases | Pending / Not Implemented | Social OAuth/publishing, analytics, billing, jobs, and production readiness | Separate approvals, external credentials, and deployment decisions required |
+| 07C | Social Account OAuth | Implemented / External Credentials Blocked | Meta/Facebook/Instagram and LinkedIn authorization, encrypted token storage, account management | Migration 702, 35-test suite, state/encryption/config tests; live callbacks require provider credentials |
+| 07D-07I | Future Phase 07 Sub-Phases | Pending / Not Implemented | Social publishing, analytics, billing, jobs, and production readiness | Separate approvals, external credentials, and deployment decisions required |
 
 ## Phase 01 — Project Foundation
 

@@ -43,6 +43,7 @@ In this Windows workspace, `E:\PostMitra\node_modules` is a junction to a C: dri
 - `/dashboard/poster-designer` — responsive poster design, preview, export, and draft save
 - `/dashboard/calendar` — content planning calendar
 - `/dashboard/settings` — profile and password management
+- `/dashboard/social-accounts` — Meta and LinkedIn OAuth connections
 - `/login` — sign in to the local prototype workspace
 - `/signup` — create a local prototype account
 - `/api/auth/me` — current account session check
@@ -50,6 +51,11 @@ In this Windows workspace, `E:\PostMitra\node_modules` is a junction to a C: dri
 - `/api/auth/login` — start a session
 - `/api/auth/logout` — end a session
 - `/api/ai/generate` — authenticated OpenAI Responses API generation
+- `/api/social/accounts` — authenticated social account listing
+- `/api/social/providers/[provider]/connect` — start Meta or LinkedIn authorization
+- `/api/social/providers/[provider]/callback` — provider callback with state validation
+- `/api/social/accounts/[id]` — disconnect an owned social account
+- `/api/social/accounts/[id]/refresh` — refresh an owned provider token
 - `/api/content` — owner-scoped SQLite draft creation and listing
 - `/api/media` — authenticated private image upload and listing
 - `/api/poster-designs` — save poster metadata and its attached draft
@@ -80,6 +86,8 @@ TypeScript strict mode is enabled. The `@/*` path alias maps to `src/*`. ESLint 
 ## Environment variables
 
 AI generation reads `AI_PROVIDER`, `AI_API_URL`, `AI_API_KEY`, and `AI_MODEL` on the server only. Configure them in ignored `.env.local`; never use a `NEXT_PUBLIC_` prefix for the key. `AI_API_URL` must be the official `https://api.openai.com/v1/responses` endpoint. `POSTMITRA_MEDIA_DIR` and `POSTMITRA_DB_PATH` optionally select absolute local storage paths; by default media and SQLite are under `data/media` and `data/postmithra.sqlite` in the active app workspace. Port-specific development mirrors keep their own data directories. Do not point concurrently running app processes at the same SQLite file. `.env.example` contains placeholder values only. Keep `.env.local` uncommitted.
+
+Phase 07C Meta/LinkedIn integration variables are server-only: `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`, `META_API_VERSION`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REDIRECT_URI`, and `SOCIAL_TOKEN_ENCRYPTION_KEY`. Provider tokens are stored with AES-256-GCM in SQLite. Live connections require provider developer applications and approved/test accounts; no credentials are included in the repository.
 
 ## Validation
 

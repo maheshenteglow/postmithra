@@ -2,7 +2,7 @@
 
 ## Phase status
 
-**07A and 07B implemented and locally verified; 07C-07I remain out of scope**
+**07A and 07B implemented and locally verified; 07C implemented with live provider credentials blocked; 07D-07I remain out of scope**
 
 The authenticated PostMitra workflow completed a real OpenAI Responses API request using `gpt-6-luna`, returned three variations, and persisted successful token usage. AI edits/copy/save, private uploads, ownership checks, attached drafts, poster design/export, and local SQLite persistence were exercised with isolated synthetic accounts and a temporary database. See the [07A report](../phase-07a/README.md) and [07B report](../phase-07b/README.md) for evidence and limitations. Social OAuth/publishing, analytics, billing, and background jobs are not implemented.
 
@@ -51,7 +51,7 @@ OpenAI is selected for Phase 07A. A rotated API key is configured locally, and a
 |---|---|---|---|
 | 07A | AI content generation | Implemented and locally verified | OpenAI API account and credentials |
 | 07B | Media library and poster design | Implemented with private local storage | Cloud storage approval before production |
-| 07C | Social account OAuth | After provider selection | Meta/LinkedIn developer applications |
+| 07C | Social account OAuth | Implemented; live callbacks blocked by missing credentials | Meta/LinkedIn developer applications and encryption key |
 | 07D | Social publishing | After OAuth approval | Platform API access and permissions |
 | 07E | Advanced calendar | After 07A-07D interfaces exist | None for local planning |
 | 07F | Analytics and reports | After publishing is stable | Platform analytics permissions |
@@ -464,15 +464,16 @@ Implemented local routes:
 - `DELETE /api/media/[id]`
 - `POST /api/poster-designs`
 
-The following social, publishing, analytics, billing, and advanced calendar routes are proposals only:
-
-### Social accounts
+### Social accounts (07C)
 
 - `GET /api/social/accounts`
-- `GET /api/social/[provider]/authorize`
-- `GET /api/social/[provider]/callback`
+- `POST /api/social/providers/[provider]/connect`
+- `GET /api/social/providers/[provider]/callback`
 - `DELETE /api/social/accounts/[id]`
 - `POST /api/social/accounts/[id]/refresh`
+- `GET /api/social/accounts/[id]/status`
+
+The following publishing, analytics, billing, and advanced calendar routes are proposals only:
 
 ### Publishing
 
@@ -515,7 +516,7 @@ All routes require authentication except provider callbacks and verified webhook
 - `/dashboard/creations`
 - `/dashboard/media`
 - `/dashboard/poster/[id]`
-- `/dashboard/social/accounts`
+- `/dashboard/social-accounts`
 - `/dashboard/publishing`
 - `/dashboard/calendar`
 - `/dashboard/analytics`

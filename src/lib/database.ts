@@ -42,6 +42,20 @@ export type StoredMediaAsset = {
   created_at: number;
 };
 
+export type StoredSocialAccount = {
+  id: string;
+  user_id: string;
+  provider: "meta" | "linkedin";
+  provider_account_id: string;
+  account_name: string;
+  account_type: "facebook_page" | "instagram_professional" | "linkedin_member" | "linkedin_organization";
+  token_expires_at: number | null;
+  scopes: string;
+  connection_status: "connected" | "expired" | "revoked" | "disconnected";
+  connected_at: number;
+  updated_at: number;
+};
+
 let database: Database.Database | null = null;
 
 function databasePath() {
@@ -109,6 +123,7 @@ export function getDatabase() {
   `);
   migratePhase06(database);
   migratePhase07B(database);
+  migratePhase07C(database);
   return database;
 }
 
@@ -281,6 +296,89 @@ function migratePhase07B(db: Database.Database) {
       );
     `);
     db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(701, Date.now());
+  });
+  applyMigration();
+}
+
+function migratePhase07C(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      applied_at INTEGER NOT NULL
+    )
+  `);
+  const migration = db.prepare(
+    "SELECT version FROM schema_migrations WHERE version = ?",
+  ).get(702);
+  if (migration) return;
+
+  const applyMigration = db.transaction(() => {
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_users_id_owner
+        ON users(id);
+
+      CREATE TABLE social_oauth_states (
+        state TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        provider TEXT NOT NULL
+          CHECK (provider IN ('meta', 'linkedin')),
+        redirect_uri TEXT NOT NULL,
+        code_verifier TEXT,
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'used', 'expired')),
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+      CREATE INDEX idx_social_oauth_states_user
+        ON social_oauth_states(user_id, created_at DESC);
+
+      CREATE TABLE social_accounts (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        provider TEXT NOT NULL
+          CHECK (provider IN ('meta', 'linkedin')),
+        provider_account_id TEXT NOT NULL,
+        account_name TEXT NOT NULL,
+        account_type TEXT NOT NULL
+          CHECK (account_type IN (
+            'facebook_page',
+            'instagram_professional',
+            'linkedin_member',
+            'linkedin_organization'
+          )),
+        token_expires_at INTEGER,
+        scopes TEXT NOT NULL,
+        connection_status TEXT NOT NULL DEFAULT 'connected'
+          CHECK (connection_status IN ('connected', 'expired', 'revoked', 'disconnected')),
+        connected_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        UNIQUE (user_id, provider, provider_account_id)
+      );
+      CREATE INDEX idx_social_accounts_user_updated
+        ON social_accounts(user_id, updated_at DESC);
+
+      CREATE TABLE social_account_tokens (
+        account_id TEXT PRIMARY KEY,
+        access_token_encrypted TEXT NOT NULL,
+        refresh_token_encrypted TEXT,
+        encryption_version INTEGER NOT NULL DEFAULT 1,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY (account_id) REFERENCES social_accounts(id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE social_account_permissions (
+        account_id TEXT NOT NULL,
+        permission TEXT NOT NULL,
+        granted INTEGER NOT NULL DEFAULT 1
+          CHECK (granted IN (0, 1)),
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (account_id, permission),
+        FOREIGN KEY (account_id) REFERENCES social_accounts(id) ON DELETE CASCADE
+      );
+    `);
+    db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(702, Date.now());
   });
   applyMigration();
 }

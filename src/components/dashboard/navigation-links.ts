@@ -1,4 +1,4 @@
-import { CalendarDays, Clapperboard, FileText, LayoutDashboard, Library, Settings, Sparkles, Images, Palette } from "lucide-react";
+import { CalendarDays, Clapperboard, FileText, LayoutDashboard, Library, Settings, Sparkles, Images, Palette, Link2 } from "lucide-react";
 
 export const dashboardLinks = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
@@ -9,5 +9,6 @@ export const dashboardLinks = [
   { label: "My creations", href: "/dashboard/creations", icon: Library },
   { label: "Media Library", href: "/dashboard/media", icon: Images },
   { label: "Content Calendar", href: "/dashboard/calendar", icon: CalendarDays },
+  { label: "Social Accounts", href: "/dashboard/social-accounts", icon: Link2 },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
